@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+  <text x="10" y="20" id="t1"><tspan x="10" y="20" id="s1">NO</tspan><tspan x="10" y="40" id="s2">ENTRY</tspan></text>
+  <text x="10" y="80" id="t2"><tspan x="10" y="80" id="s3">NO WAY OUT</tspan></text>
+  <text x="10" y="120" id="t3"><tspan x="10" y="120">Tom &amp; Jerry "quoted"</tspan></text>
+  <text x="10" y="160" id="t4">Plain text no tspan</text>
+  <text x="10" y="200" id="t5"><tspan x="10" y="200">Path a/b * c.d [x]</tspan></text>
+  <text x="10" y="240" id="t6"><tspan x="10" y="240">Ñandú está aquí</tspan></text>
+</svg>

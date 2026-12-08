@@ -1,50 +1,113 @@
 #!/bin/bash
 #
 # Usage:
-#     svg2po.sh SVG_FILE
+#     svg2po.sh [-f] SVG_FILE
+#
+#     -f    Overwrite SVG_FILE.po if it already exists
+#     -h    Show this help
 #
 # Licensed under: GPLv3 (full text at LICENSE.md)
 #
 # Author: Toni Serna <serna.toni@gmail.com>
 #
-# Version/Date(YYYY-MM-DD): 1.0/2012-06-03
+# Version/Date(YYYY-MM-DD): 1.1/2026-12-08
 #
-# Dependencies: pcregrep, po2svg.sh
+# Dependencies: pcregrep, sed, awk, po2svg.sh
 #
 # Recommended: inkscape
 #
-# Optional: virtaal
+# Optional: virtaal, poedit or any other PO editor
 #
 # Description:
 #     Extracts the literal texts included in <text> ... </text> blocks from SVG_FILE.
-# The result is sored in a file called SVG_FILE.po in the following format for each text block:
+# The result is stored in a file called SVG_FILE.po, a standard gettext PO file with a header
+# and one entry per text block:
 #
 #     <blank line>
 #     msgid "Literal text"
-#     msgstr "-"
+#     msgstr ""
 #
-# In SVG format a multiline text bolck is split in multiple <tspan>text</tspan> blocks, one per line.
+# In SVG format a multiline text block is split in multiple <tspan>text</tspan> blocks, one per line.
 # This script concatenates in a single string all the <tspan>text</tspan> blocks in any <text> .. </text> blocks.
+# XML entities (&amp; &lt; ...) are decoded and quotes are escaped as \" so that any PO tool can read it.
+#
+# When run from a terminal it offers to open the file in your editor and, once every text
+# is translated, to run po2svg.sh. When run from a script (no terminal) it only extracts.
+#
+# Exit codes: 0 OK, 1 usage, 2 not an SVG file, 3 no texts found, 4 missing dependency or
+# SVG_FILE.po already exists (use -f).
 #
 # Changelog (YYYY-MM-DD[:Version]):
-# 
+#
 #     2012-06-03:1.0
 #         First release
+#     2026-12-08:1.1
+#         Bug fixes: see CHANGELOG.md
 #
 
-#----------------------------------------------------------
-# Input SVG_FILE validation tests
-SVG_FILE=$1
+usage() {
+    echo -e "Usage:\n    svg2po.sh [-f] SVG_FILE\n\n    -f    Overwrite SVG_FILE.po if it already exists" >&2
+}
 
-[ ! "$SVG_FILE" ] && echo -e "ERROR. Missing SVG_FILE\nUsage:\n    svg2po.sh SVG_FILE" >&2 && exit 1
-if ! file -b "$SVG_FILE" | grep SVG >/dev/null
+die() { # die EXIT_CODE MESSAGE
+    echo -e "ERROR. $2" >&2
+    exit "$1"
+}
+
+#----------------------------------------------------------
+# Options and input SVG_FILE validation tests
+FORCE=0
+while getopts ":fh" OPT
+do
+    case $OPT in
+        f) FORCE=1 ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 1 ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+SVG_FILE=$1
+PO_FILE="$SVG_FILE.po"
+
+[ -z "$SVG_FILE" ] && usage && exit 1
+[ -f "$SVG_FILE" ] || die 1 "File not found: $SVG_FILE"
+if ! file -b "$SVG_FILE" | grep -q SVG
 then
-    echo -e "ERROR. This script is only able to process\nSVG (Scalable Vector Graphic) files" >&2
-    exit 2
+    die 2 "This script is only able to process\nSVG (Scalable Vector Graphic) files"
+fi
+for DEP in pcregrep sed awk
+do
+    command -v "$DEP" >/dev/null || die 4 "Missing dependency: $DEP"
+done
+
+INTERACTIVE=0
+[ -t 0 ] && INTERACTIVE=1
+
+# ask "QUESTION" -> returns 0 when the answer is y/Y
+ask() {
+    local ANSWER
+    echo -en "$1\n[y/n] " >&2
+    read -r -n1 ANSWER
+    echo >&2
+    [ "$ANSWER" = y ] || [ "$ANSWER" = Y ]
+}
+
+if [ -e "$PO_FILE" ] && [ $FORCE -eq 0 ]
+then
+    if [ $INTERACTIVE -eq 1 ]
+    then
+        ask "$PO_FILE already exists and may contain translations.\nOverwrite it?" || exit 0
+    else
+        die 4 "$PO_FILE already exists. Use -f to overwrite it."
+    fi
 fi
 
+TMP_FILE=$(mktemp) || die 4 "Unable to create a temporary file"
+trap 'rm -f "$TMP_FILE"' EXIT
+
 # The hard core
-sed -E -n '1h;1!H;${;g;s/<tspan[^>]*>/ /g;p;}' "$SVG_FILE" | sed 's/<\/tspan>//g' | pcregrep -Mo '<text[^>]*>.*<\/text>' | sed -E -n '1h;1!H;${;g;s/<text[^>]*> /\nmsgid "/g;p;}' | sed 's/<\/text>/"\nmsgstr "-"/' > "$SVG_FILE".po
+sed -E -n '1h;1!H;${;g;s/<tspan[^>]*>/ /g;p;}' "$SVG_FILE" | sed 's/<\/tspan>//g' | pcregrep -Mo '<text[^>]*>.*<\/text>' | sed -E -n '1h;1!H;${;g;s/<text[^>]*> ?/\nmsgid "/g;p;}' | sed 's/<\/text>/"\nmsgstr ""/g' > "$TMP_FILE"
 #
 # Regular expressions and chain of operations explained:
 #
@@ -55,45 +118,77 @@ sed -E -n '1h;1!H;${;g;s/<tspan[^>]*>/ /g;p;}' "$SVG_FILE" | sed 's/<\/tspan>//g
 #    an extra blank space at the beginning and a blank between every line.
 # 3. pcregrep: It is a multiline-enabled version of the normal "grep", it returns only the parts of
 #    the file that match the form: <text [something]>[Literal text]</text>
-#    At this point we get only the part of the svg file in the form: <text [something]>Literal texts</tspan>
 # 4. Third "sed": Another multiline expression to get rid of all the "<text [something]> " tags and
-#    replace them for [newline]nmsgid ".
-# 5. Fourth "sed": This removes the </text> tags and replaces them with a closing <">[newline]msgstr "-"
-# 6. The result of this chain of transformations is stored in a file called SVG_FILE.po
+#    replace them for [newline]msgid ". The blank is optional: texts without <tspan> have none.
+# 5. Fourth "sed": This removes the </text> tags and replaces them with a closing <">[newline]msgstr ""
+# 6. The result of this chain of transformations is stored in a temporary file, and then
+#    the "awk" below turns it into a well formed PO file.
 #
-NumMSGID=`cat "$SVG_FILE".po | wc -l`
-NumMSGID=$[ $NumMSGID / 3 ] # We have 3 lines per text
+# The awk program:
+#  - joins texts that span several lines and normalizes blanks,
+#  - decodes XML entities and escapes \ and " as the PO format requires,
+#  - skips empty texts and repeated texts (a PO file must not contain the same msgid twice),
+#  - writes the PO header.
+awk -v SVG="$SVG_FILE" '
+function decode(s) {
+    gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s)
+    gsub(/&quot;/, "\"", s); gsub(/&apos;/, "\047", s)
+    gsub(/&amp;/, "\\&", s)
+    return s
+}
+function poescape(s) {
+    gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s)
+    return s
+}
+function flush(   t) {
+    if (!inid) return
+    inid = 0
+    t = buf
+    sub(/"[ \t\r]*$/, "", t)
+    gsub(/[ \t\r\n]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t)
+    t = decode(t)
+    if (t == "" || (t in seen)) return
+    seen[t] = 1
+    n++
+    printf "\nmsgid \"%s\"\nmsgstr \"\"\n", poescape(t)
+}
+BEGIN {
+    print "# Translations for " SVG
+    print "# Generated by SVG Translation Mill (svg2po.sh 1.1)"
+    print "msgid \"\""
+    print "msgstr \"\""
+    print "\"Project-Id-Version: " poescape(SVG) "\\n\""
+    print "\"MIME-Version: 1.0\\n\""
+    print "\"Content-Type: text/plain; charset=UTF-8\\n\""
+    print "\"Content-Transfer-Encoding: 8bit\\n\""
+}
+/^msgid "/ { flush(); inid = 1; buf = substr($0, 8); next }
+/^msgstr ""/ { flush(); next }
+inid { buf = buf " " $0 }
+END { flush() }
+' "$TMP_FILE" > "$TMP_FILE.po"
 
-[ $NumMSGID -eq 0 ] && "ERROR. No texts found in this file\nRemember that curves or bitmaps will not be processed" >&2 && rm "$SVG_FILE.po" && exit 3
-
-clear
-echo -e "Text extraction finished: $NumMSGID texts found.\nA file $SVG_FILE.po has been generated\n" >&2
-echo -en "Would you like to start translating it now?\n(Your default editor will be opened)\n[y/n] " >&2
-read -n1 ANSWER
-echo
-
-if [ $ANSWER == 'y' -o $ANSWER == 'Y' ]
+NumMSGID=$(grep -c '^msgid "..*"' "$TMP_FILE.po")
+if [ "$NumMSGID" -eq 0 ]
 then
-    ${VISUAL:-${FCEDIT:-${EDITOR:-vi}}} "$SVG_FILE".po
-else
-    exit 0
+    rm -f "$TMP_FILE.po"
+    die 3 "No texts found in this file\nRemember that curves or bitmaps will not be processed"
 fi
+mv "$TMP_FILE.po" "$PO_FILE" || die 4 "Unable to write $PO_FILE"
 
-NumMSGSTR=`grep -c '^msgstr \"..\+\"' "$SVG_FILE".po`
-if [ $NumMSGSTR -eq $NumMSGID ]
+echo -e "Text extraction finished: $NumMSGID texts found.\nA file $PO_FILE has been generated\n" >&2
+
+[ $INTERACTIVE -eq 1 ] || exit 0
+
+ask "Would you like to start translating it now?\n(Your default editor will be opened)" || exit 0
+${VISUAL:-${FCEDIT:-${EDITOR:-vi}}} "$PO_FILE"
+
+# Untranslated entries: empty msgstr (or "-", as used by version 1.0), header excluded
+NumPENDING=$(awk '/^msgid ""$/ { hdr = 1; next } /^msgid / { hdr = 0 } /^msgstr "(-)?"$/ && !hdr { n++ } END { print n + 0 }' "$PO_FILE")
+PO2SVG="$(dirname "$0")/po2svg.sh"
+if [ "$NumPENDING" -eq 0 ] && ask "Finished translating?\n(If finished the new texts will be integrated in a new SVG file)"
 then
-    clear
-    echo -en "Finished translating?\n(If finished the new texts will be integrated in a new SVG file)\n[y/n] ">&2
-    read -n1 ANSWER
-    echo
-
-    if [ $ANSWER == 'y' -o $ANSWER == 'Y' ]
-    then
-        #If svg-translation-mill is installed in a directory in the PATH,
-        #the following call must not be preceeded by ./
-        ./po2svg.sh "$SVG_FILE"
-    else
-        echo -e "When translation is ready remember to execute:\n    po2svg.sh $SVG_FILE" >&2
-        exit 0
-    fi
+    exec "$PO2SVG" "$SVG_FILE"
 fi
+echo -e "$NumPENDING texts are still untranslated.\nWhen translation is ready remember to execute:\n    po2svg.sh $SVG_FILE" >&2
+exit 0
