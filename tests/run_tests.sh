@@ -9,7 +9,7 @@
 # Exit code: number of failed checks (0 = all passed).
 
 # The helpers below are called through check(), which shellcheck cannot follow.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 SVG2PO="$HERE/../svg2po.sh"
