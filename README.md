@@ -20,78 +20,93 @@ This scenario worsens significantly if you are going to manage multiple translat
 The proposed solution
 ---------------------
 
-Svg-translation-mill is a set of two bash scripts (svg2po.sh & po2svg.sh) that allow automatically generate a "po-like" file from a .svg, translate that file with a plain text editor and finally merge it back also automatically generating a new translated version of the original svg.
+Svg-translation-mill is a set of two bash scripts (svg2po.sh & po2svg.sh) that automatically generate a standard gettext PO file from a .svg, let anyone translate that file with a plain text editor or any PO editor, and finally merge it back, automatically generating a new translated version of the original svg.
+
+Since version 2.0 the SVG is read as XML (with xsltproc), every text box is identified by its id, and the line breaks of multiline text boxes are kept.
 
 Installation
 ------------
-  # You'll need pcre2grep (or the older pcregrep), a multiline capable grep-like command (sed and awk are already in any Linux)
-  # xmllint is optional: when present, po2svg.sh uses it to check that the result is a valid SVG
+  # You'll need xsltproc (already installed in macOS). awk and bash are already in any Linux or macOS.
+  # gettext is optional: it brings msgmerge (for svg2po.sh -u) and msgfmt (to check PO files)
 
-sudo apt-get install pcre2-utils libxml2-utils
+sudo apt-get install xsltproc gettext
 
-  # Download the scripts to your preferred folder (both must stay in the same folder)
+  # Download the scripts to your preferred folder (the three .sh files must stay in the same folder)
 
 git clone https://github.com/toniserna/svg-translation-mill.git
 
   # or, without git:
 
-wget https://raw.githubusercontent.com/toniserna/svg-translation-mill/master/po2svg.sh https://raw.githubusercontent.com/toniserna/svg-translation-mill/master/svg2po.sh
+wget https://raw.githubusercontent.com/toniserna/svg-translation-mill/master/svg2po.sh https://raw.githubusercontent.com/toniserna/svg-translation-mill/master/po2svg.sh https://raw.githubusercontent.com/toniserna/svg-translation-mill/master/svgtm-common.sh
 chmod a+x svg2po.sh po2svg.sh
 
-  # Work as described in the next section of this README
+  # To call them from anywhere, link them from a folder in your PATH, for example:
+
+ln -s "$PWD/svg2po.sh" "$PWD/po2svg.sh" ~/.local/bin/
 
 The new workflow
 ----------------
 
-Let's supose that you are the author of the svg file.
+Let's suppose that you are the author of the svg file.
 
-  1.  You will compose your graphic (let's name it SVG_FILE) using Inkscape or any other editor.  If any translation is needed, it includes different texts in your language of reference. If you are interested in facilitating contacting different translators consider to develop it at least an English version. When designing, keep texts as texts, do not convert them into paths or curves. It may be also interesting to export a bitmap version (.png, .jpg, .tiff etc.) of your SVG_FILE.
+  1. You will compose your graphic (let's name it SVG_FILE) using Inkscape or any other editor. If any translation is needed, it includes different texts in your language of reference. If you are interested in facilitating contacting different translators consider to develop it at least an English version. When designing, keep texts as texts, do not convert them into paths or curves. It may be also interesting to export a bitmap version (.png, .jpg, .tiff etc.) of your SVG_FILE.
 
-  2. From the command line and in the same folder wher you downloaded the two scripts, launch the first part of this mill:
+  2. From the command line, launch the first part of this mill:
 
      ./svg2po.sh SVG_FILE
 
-   This will produce a file called SVG_FILE.po (same folder of the original file). It is a standard gettext PO file that contains all the strings from the text boxes in your SVG_FILE, after a short header, in a format like this:
+   This will produce a file called SVG_FILE.po (same folder of the original file). It is a standard gettext PO file with one entry per text box of your SVG_FILE:
 
-	msgid "Original text string 1"
+	#. 2 lines: keep the \n to keep the line breaks
+	msgctxt "text1234"
+	msgid "First line of a text box\nSecond line"
 	msgstr ""
 
-	msgid "Original text string 2"
-	msgstr ""
-
-	msgid "Original text string 3"
+	msgctxt "text1240"
+	msgid "A one-line text box"
 	msgstr ""
 
 	...
 
-   If SVG_FILE.po already exists, svg2po.sh asks before overwriting it (or refuses, when it is not run from a terminal). Use `./svg2po.sh -f SVG_FILE` to overwrite it anyway. When run from a script, svg2po.sh only extracts the texts and asks nothing.
+   msgctxt is the id of the text box (Inkscape gives one to every object); the translator does not need to touch it. Use `-o FILE` to choose another name, for example one file per language: `./svg2po.sh -o es.po SVG_FILE`.
+
+   If the PO file already exists, svg2po.sh asks before overwriting it (or refuses, when it is not run from a terminal). Use `-f` to overwrite it, or `-u` to update it (see below). When run from a script, svg2po.sh only extracts the texts and asks nothing.
 
   3. Send your translator the bitmap version of your SVG_FILE along with SVG_FILE.po
 
-  4. Looking at the bitmap, the translator will be able to edit the SVG_FILE.po with any text editor. Any .po translation tool may be used (for example Poedit or Virtaal), or an ordinary plain text editor. Translations marked as fuzzy and empty ones are left in the original language.
+  4. Looking at the bitmap, the translator edits SVG_FILE.po with any text editor or any PO tool (Poedit, Virtaal, Lokalize, Weblate...). Each `\n` is a line break in the drawing: keeping them keeps the lines; the translation may also have more or fewer lines than the original. Translations marked as fuzzy and empty ones are left in the original language.
 
-  5. The translator just needs to send you back the SVG_FILE.po that must include all the translations. A translated file will look like this:
+  5. The translator sends you back SVG_FILE.po with the translations:
 
-	msgid "Original text string 1"
-	msgstr "Translated text string 1"
-
-	msgid "Original text string 2"
-	msgstr "Translated text string 2"
-
-	msgid "Original text string 3"
-	msgstr "Translated text string 3"
-
-	...
+	msgctxt "text1234"
+	msgid "First line of a text box\nSecond line"
+	msgstr "Primera línea de un cuadro\nSegunda línea"
 
   6. Time to start the second set of gears of this mill:
 
      ./po2svg.sh SVG_FILE
 
-     After that you will get a file called SVG_FILE_translated.svg in the same folder of the original one. po2svg.sh tells you how many texts were translated and warns about any text it could not place (see Known limitations).
+     You will get a file called SVG_FILE_translated.svg in the same folder of the original one. With a PO file per language, `./po2svg.sh drawing.svg es.po` writes drawing.es.svg; `-o FILE` chooses any other name. po2svg.sh tells you how many texts were translated and warns about any entry it could not place.
 
-  7. Open your new SVG_FILE_translated.svg with your Inkscape. You will have to manually adjust the line breaks in every text box and rearrange the position of the text boxes. This is because the SVG format splits every line of a text box in a different block <tspan>A line of text</tspan> every one placed automatically at its own coordinates. Once translated the lenght of strings may be completely different from original and thus is nearly impossible to automatically split the translated text into different lines. It has to be done manually.
+  7. Open your new translated SVG with Inkscape and check it. Every translated line goes to its own line of the text box; extra lines are placed below the last one, with the same spacing. Long translations may still need some manual adjustments of the layout.
 
   8. You are done.
+
+Updating a drawing that is already translated
+---------------------------------------------
+When you change the texts of SVG_FILE, run
+
+     ./svg2po.sh -u SVG_FILE
+
+and SVG_FILE.po gets the new texts while it keeps the translations (it needs msgmerge, from gettext). Translations of texts that changed are marked as fuzzy, so the translator can review them.
+
+How texts are identified
+------------------------
+ * Every `<text>` and every flowed text (`<flowRoot>`) is a text box, identified by its id. A text box without id, or with an id that is repeated in the file, is identified by its position ("svgtm:text[3]"). If its text changed since the extraction, po2svg.sh looks for it by its text instead.
+
+ * A text box is multiline when its `<tspan>` children are lines (Inkscape marks them with sodipodi:role="line"; other editors give each line its own y or dy). The paragraphs of a flowed text are its lines. Any other text box (plain text, text on a path, inline styles) is one line of text.
+
+ * PO files made by svg2po.sh 1.x (without msgctxt) still work: their texts are found by their whole text.
 
 Drawing for translation hints
 -----------------------------
@@ -101,18 +116,15 @@ Drawing for translation hints
 
 Known limitations
 -----------------
- * KL1: When using multiline text boxes, the first line of every text box is used to find it in the SVG file. Since version 1.1 each translation goes to the text box with the longest first line it starts with, so a text box "NO / ENTRY" and another one "NO WAY OUT" are translated correctly. It still fails when two text boxes have the same first line and different translations, for example:
+ * KL1 (first lines used as identifiers) is solved since version 2.0: every text box is identified by its id.
 
-     NO          NO
-    ENTRY       PARKING
+ * KL2: Inline styles inside a line (for example, one word in bold) are lost when that line is translated: the translated line gets the style of the line. A line whose whole text has one style keeps it.
 
-In that case po2svg.sh does not guess: it leaves both text boxes untouched, shows a warning and exits with code 5. Change one of the first lines in the original SVG, or translate those boxes by hand.
-
- * KL2: The translation is integrated as a one-line text box (see step 7). Texts written inside nested or styled `<tspan>` elements, `<textPath>` or flowed text (`<flowRoot>`) are not supported yet.
+ * KL3: The result is written by an XML processor: the content is the same, but the layout of the tags may change (attributes in one line, " instead of '). Inkscape and browsers read it the same way.
 
 Testing
 -------
-Run `tests/run_tests.sh` (it needs pcre2grep or pcregrep, and uses msgfmt and xmllint when they are installed). The same tests and ShellCheck run on GitHub Actions for every push.
+Run `tests/run_tests.sh` (it needs xsltproc, and uses msgfmt, msgmerge and xmllint when they are installed). The same tests run on GitHub Actions, on Linux and macOS, for every push, along with ShellCheck.
 
 It is free software
 -------------------

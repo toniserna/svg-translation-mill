@@ -6,12 +6,18 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y pcre2-utils gettext libxml2-utils shellcheck
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xsltproc gettext libxml2-utils shellcheck
       - name: ShellCheck
-        run: shellcheck svg2po.sh po2svg.sh tests/run_tests.sh
+        if: runner.os == 'Linux'
+        run: shellcheck svg2po.sh po2svg.sh svgtm-common.sh tests/run_tests.sh
       - name: Tests
         run: tests/run_tests.sh

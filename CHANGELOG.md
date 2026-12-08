@@ -21,3 +21,13 @@ Changelog
     - File names with spaces, temporary files (mktemp, cleaned on exit), po2svg.sh found from any folder
     - pcre2grep (package pcre2-utils) is used when available: pcregrep (PCRE1) is no longer maintained and recent distributions do not ship it
     - Automatic tests (tests/run_tests.sh) and GitHub Actions with ShellCheck
+* 2026-12-08 v2.0
+    - The SVG is read as XML with xsltproc instead of regular expressions: pcregrep and sed are no longer needed, and it works on macOS out of the box
+    - Every text box is identified by its id, stored as msgctxt in the PO file: KL1 is solved, boxes with the same text or the same first line are translated on their own
+    - Line breaks are kept: the lines of a box are joined with \n in the PO file, and each translated line goes to its own line (extra lines are added below with the same spacing, lines left over are removed)
+    - Flowed text (flowRoot/flowPara), text on a path, lines with one style and SVG files with an svg: prefix are supported
+    - svg2po.sh -u updates an existing PO file with msgmerge, keeping the translations; -o chooses the PO file
+    - po2svg.sh accepts a PO file per language (po2svg.sh drawing.svg es.po writes drawing.es.svg) and -o
+    - PO files made by version 1.x still work: their texts are found by their whole text
+    - Invalid XML and XML files that are not SVG are rejected with a clear message
+    - Shared code in svgtm-common.sh; tests extended to 100 checks, run on Linux and macOS
