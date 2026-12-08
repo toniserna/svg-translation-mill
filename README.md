@@ -24,10 +24,10 @@ Svg-translation-mill is a set of two bash scripts (svg2po.sh & po2svg.sh) that a
 
 Installation
 ------------
-  # You'll need pcregrep, a multiline capable grep-like command (sed and awk are already in any Linux)
+  # You'll need pcre2grep (or the older pcregrep), a multiline capable grep-like command (sed and awk are already in any Linux)
   # xmllint is optional: when present, po2svg.sh uses it to check that the result is a valid SVG
 
-sudo apt-get install pcregrep libxml2-utils
+sudo apt-get install pcre2-utils libxml2-utils
 
   # Download the scripts to your preferred folder (both must stay in the same folder)
 
@@ -112,7 +112,7 @@ In that case po2svg.sh does not guess: it leaves both text boxes untouched, show
 
 Testing
 -------
-Run `tests/run_tests.sh` (it needs pcregrep, and uses msgfmt and xmllint when they are installed). The same tests and ShellCheck run on GitHub Actions for every push.
+Run `tests/run_tests.sh` (it needs pcre2grep or pcregrep, and uses msgfmt and xmllint when they are installed). The same tests and ShellCheck run on GitHub Actions for every push.
 
 It is free software
 -------------------

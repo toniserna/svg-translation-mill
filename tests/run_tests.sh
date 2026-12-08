@@ -5,7 +5,7 @@
 # Usage:
 #     tests/run_tests.sh
 #
-# Needs pcregrep. Uses msgfmt (gettext) and xmllint when available.
+# Needs pcre2grep or pcregrep (SVGTM_PCREGREP=/path/to/one forces it). Uses msgfmt (gettext) and xmllint when available.
 # Exit code: number of failed checks (0 = all passed).
 
 # The helpers below are called through check(), which shellcheck cannot follow.

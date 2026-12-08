@@ -19,4 +19,5 @@ Changelog
     - po2svg.sh checks the result with xmllint, when available, and never writes an invalid SVG
     - Error messages are shown again (a missing echo made them fail) and scripts exit with the documented codes
     - File names with spaces, temporary files (mktemp, cleaned on exit), po2svg.sh found from any folder
+    - pcre2grep (package pcre2-utils) is used when available: pcregrep (PCRE1) is no longer maintained and recent distributions do not ship it
     - Automatic tests (tests/run_tests.sh) and GitHub Actions with ShellCheck

@@ -12,7 +12,7 @@
 #
 # Version/Date(YYYY-MM-DD): 1.1/2026-12-08
 #
-# Dependencies: pcregrep, sed, awk, po2svg.sh
+# Dependencies: pcre2grep (or pcregrep), sed, awk, po2svg.sh
 #
 # Recommended: inkscape
 #
@@ -76,10 +76,14 @@ if ! file -b "$SVG_FILE" | grep -q SVG
 then
     die 2 "This script is only able to process\nSVG (Scalable Vector Graphic) files"
 fi
-for DEP in pcregrep sed awk
+for DEP in sed awk
 do
     command -v "$DEP" >/dev/null || die 4 "Missing dependency: $DEP"
 done
+# pcre2grep (package pcre2-utils) is preferred: pcregrep belongs to PCRE1, which is no longer
+# maintained and is missing in recent distributions. SVGTM_PCREGREP forces one of them.
+PCREGREP=${SVGTM_PCREGREP:-$(command -v pcre2grep || command -v pcregrep)}
+[ -n "$PCREGREP" ] || die 4 "Missing dependency: pcre2grep (package pcre2-utils) or pcregrep"
 
 INTERACTIVE=0
 [ -t 0 ] && INTERACTIVE=1
@@ -107,7 +111,7 @@ TMP_FILE=$(mktemp) || die 4 "Unable to create a temporary file"
 trap 'rm -f "$TMP_FILE"' EXIT
 
 # The hard core
-sed -E -n '1h;1!H;${;g;s/<tspan[^>]*>/ /g;p;}' "$SVG_FILE" | sed 's/<\/tspan>//g' | pcregrep -Mo '<text[^>]*>.*<\/text>' | sed -E -n '1h;1!H;${;g;s/<text[^>]*> ?/\nmsgid "/g;p;}' | sed 's/<\/text>/"\nmsgstr ""/g' > "$TMP_FILE"
+sed -E -n '1h;1!H;${;g;s/<tspan[^>]*>/ /g;p;}' "$SVG_FILE" | sed 's/<\/tspan>//g' | "$PCREGREP" -Mo '<text[^>]*>.*<\/text>' | sed -E -n '1h;1!H;${;g;s/<text[^>]*> ?/\nmsgid "/g;p;}' | sed 's/<\/text>/"\nmsgstr ""/g' > "$TMP_FILE"
 #
 # Regular expressions and chain of operations explained:
 #

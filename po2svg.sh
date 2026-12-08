@@ -9,7 +9,7 @@
 #
 # Version/Date(YYYY-MM-DD): 1.1/2026-12-08
 #
-# Dependencies: pcregrep, sed, awk
+# Dependencies: pcre2grep (or pcregrep), sed, awk
 #
 # Recommended: inkscape, xmllint (to check the result)
 #
@@ -65,10 +65,14 @@ then
     die 2 "This script is only able to process\nSVG (Scalable Vector Graphic) files"
 fi
 [ -f "$PO_FILE" ] || die 4 "Translation file not found: $PO_FILE\nGenerate it first with:\n    svg2po.sh $SVG_FILE"
-for DEP in pcregrep sed awk
+for DEP in sed awk
 do
     command -v "$DEP" >/dev/null || die 4 "Missing dependency: $DEP"
 done
+# pcre2grep (package pcre2-utils) is preferred: pcregrep belongs to PCRE1, which is no longer
+# maintained and is missing in recent distributions. SVGTM_PCREGREP forces one of them.
+PCREGREP=${SVGTM_PCREGREP:-$(command -v pcre2grep || command -v pcregrep)}
+[ -n "$PCREGREP" ] || die 4 "Missing dependency: pcre2grep (package pcre2-utils) or pcregrep"
 
 TMP_DIR=$(mktemp -d) || die 4 "Unable to create a temporary directory"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -76,8 +80,8 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 # Identifying strings, in document order:
 #  - keys_tspan: the first line (first <tspan>) of every multiline text block
 #  - keys_plain: the whole text of every <text> block without <tspan>
-pcregrep -Mo2 '<text(\s[^>]*)?>[^<]*<tspan[^>]*>([^<\n]*)<\/tspan>' "$SVG_FILE" > "$TMP_DIR/keys_tspan"
-pcregrep -Mo2 '<text(\s[^>]*)?>([^<\n]+)<\/text>' "$SVG_FILE" > "$TMP_DIR/keys_plain"
+"$PCREGREP" -Mo2 '<text(\s[^>]*)?>[^<]*<tspan[^>]*>([^<\n]*)<\/tspan>' "$SVG_FILE" > "$TMP_DIR/keys_tspan"
+"$PCREGREP" -Mo2 '<text(\s[^>]*)?>([^<\n]+)<\/text>' "$SVG_FILE" > "$TMP_DIR/keys_plain"
 
 if ! grep -q '[^[:space:]]' "$TMP_DIR/keys_tspan" "$TMP_DIR/keys_plain"
 then
