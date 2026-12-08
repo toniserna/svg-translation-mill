@@ -1,6 +1,6 @@
 Planned TO DOs and improvements
 -------------------------------
-* Perform intensive testing, including in the original strings special characters:
-"{}[]<> etc. Solve issues if they appear. Already tested and successfully treated: * / ' + ?
-* Solving KL1: Each first line in a text box must be a good identifier
-* Building a .deb package in order to simplify and improve configuration
+* Keep inline styles (KL2) when the number of words allows it
+* Optional automatic line wrapping for translations much longer than the original
+* Translate other texts of the drawing: titles, descriptions (<title>, <desc>) and accessibility labels
+* Packaging (.deb, Makefile with install, Homebrew) in order to simplify and improve configuration

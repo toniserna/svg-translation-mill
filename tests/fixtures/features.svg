@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- A comment that must be kept -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="600" height="400">
+  <defs><path id="curve" d="M 10 300 Q 200 200 400 300"/></defs>
+  <flowRoot id="flow1"><flowRegion><rect width="200" height="100" x="300" y="10"/></flowRegion><flowPara id="fp1">Flowed first paragraph</flowPara><flowPara id="fp2">Flowed second</flowPara></flowRoot>
+  <text id="onpath"><textPath xlink:href="#curve">Text on a path</textPath></text>
+  <text id="bold" x="10" y="30"><tspan sodipodi:role="line" x="10" y="30"><tspan style="font-weight:bold" id="b1">Bold line</tspan></tspan></text>
+  <text id="mixed" x="10" y="60">Mixed <tspan style="fill:red">red</tspan> words</text>
+  <text id="single" x="10" y="90">Single line</text>
+  <text id="dup" x="10" y="120">First duplicate id</text>
+  <text id="dup" x="10" y="150">Second duplicate id</text>
+  <text id="same1" x="10" y="180"><tspan x="10" y="180">NO</tspan><tspan x="10" y="200">ENTRY</tspan></text>
+  <text id="same2" x="10" y="230"><tspan x="10" y="230">NO</tspan><tspan x="10" y="250">PARKING</tspan></text>
+  <text id="empty" x="10" y="270"><tspan x="10" y="270"></tspan></text>
+</svg>
