@@ -26,6 +26,16 @@ Since version 2.0 the SVG is read as XML (with xsltproc), every text box is iden
 
 Installation
 ------------
+
+  # Ubuntu, Debian and derivatives: download the .deb package of the latest release
+  # (https://github.com/toniserna/svg-translation-mill/releases/latest) and install it
+  # with its dependencies. svg2po.sh and po2svg.sh are then in your PATH, with man pages.
+
+sudo apt install ./svg-translation-mill_*_all.deb
+
+  # Any other Linux or macOS: clone the repository and run "sudo make install"
+  # (PREFIX=/usr/local by default; "make uninstall" removes it), or install it by hand:
+
   # You'll need xsltproc (already installed in macOS). awk and bash are already in any Linux or macOS.
   # gettext is optional: it brings msgmerge (for svg2po.sh -u) and msgfmt (to check PO files)
 
@@ -125,6 +135,8 @@ Known limitations
 Testing
 -------
 Run `tests/run_tests.sh` (it needs xsltproc, and uses msgfmt, msgmerge and xmllint when they are installed). The same tests run on GitHub Actions, on Linux and macOS, for every push, along with ShellCheck.
+
+To publish a release, set `SVGTM_VERSION` in svgtm-common.sh, add the version to CHANGELOG.md and push a tag with the same version (`git tag v2.0 && git push origin v2.0`). GitHub Actions runs the tests, builds the .deb package (`make deb` does the same locally, it needs dpkg-deb) and publishes the release with the package attached.
 
 It is free software
 -------------------

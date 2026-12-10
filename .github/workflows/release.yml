@@ -1,0 +1,59 @@
+name: release
+
+# Push a tag named after the version in svgtm-common.sh (for example v2.0) to publish a
+# GitHub release with the .deb package attached.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y xsltproc gettext libxml2-utils lintian
+      - name: Check that the tag matches the version
+        run: |
+          VERSION=$(sed -n 's/^SVGTM_VERSION=//p' svgtm-common.sh)
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match SVGTM_VERSION=$VERSION in svgtm-common.sh"
+            exit 1
+          fi
+      - name: Tests
+        run: tests/run_tests.sh
+      - name: Build the .deb package
+        run: echo "DEB=$(packaging/build-deb.sh dist)" >> "$GITHUB_ENV"
+      - name: Lintian
+        run: lintian --fail-on error,warning "$DEB"
+      - name: Install and run the package
+        run: |
+          sudo apt-get install -y "./$(realpath --relative-to=. "$DEB")"
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE/tests/fixtures/inkscape.svg" .
+          svg2po.sh inkscape.svg < /dev/null
+          po2svg.sh inkscape.svg < /dev/null
+          test -s inkscape.svg_translated.svg
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          tr -d '\r' < CHANGELOG.md |
+            awk -v V="$VERSION" '/^\* / { show = ($NF == "v" V) ; next } show' > notes.md
+          {
+            echo
+            echo "### Install on Ubuntu / Debian"
+            echo
+            echo '```'
+            echo "wget https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(basename "$DEB")"
+            echo "sudo apt install ./$(basename "$DEB")"
+            echo '```'
+          } >> notes.md
+          cat notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$DEB" --title "SVG Translation Mill ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

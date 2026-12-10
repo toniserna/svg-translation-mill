@@ -1,0 +1,49 @@
+.TH PO2SVG.SH 1 "December 2026" "svg-translation-mill 2.0" "User Commands"
+.SH NAME
+po2svg.sh \- write a translated SVG drawing from a gettext PO file
+.SH SYNOPSIS
+.B po2svg.sh
+.RB [ \-o
+.IR OUTPUT_SVG ]
+.I SVG_FILE
+.RI [ PO_FILE ]
+.SH DESCRIPTION
+.B po2svg.sh
+puts the translations of
+.I PO_FILE
+(default:
+.IR SVG_FILE .po),
+made by
+.BR svg2po.sh (1),
+into the text boxes of
+.I SVG_FILE
+and writes a new SVG file.
+.PP
+Every translation goes to the text box named by its \fBmsgctxt\fR (the id of the box).
+When the translation keeps the \fB\en\fR of the original, every line goes to its own line
+in the drawing. Entries with an empty \fBmsgstr\fR or marked as fuzzy are left in the
+original language. PO files made by version 1.x still work: their texts are found by
+their whole text.
+.PP
+The result is checked with \fBxmllint\fR, when installed, and an invalid SVG is never written.
+.SH OPTIONS
+.TP
+.BI \-o " OUTPUT_SVG"
+Where to write the result. Default:
+.IR SVG_FILE _translated.svg,
+or \fBdrawing.es.svg\fR for \fBpo2svg.sh drawing.svg es.po\fR.
+.TP
+.B \-h
+Show the help.
+.SH EXIT STATUS
+0 OK, 1 usage error, 2 not an SVG file, 3 no texts found,
+4 missing dependency or PO file,
+6 unable to write the result.
+.SH SEE ALSO
+.BR svg2po.sh (1),
+.BR xsltproc (1),
+.BR xmllint (1)
+.PP
+https://github.com/toniserna/svg-translation-mill
+.SH AUTHOR
+Toni Serna. Licensed under the GNU GPL version 3 or later.
