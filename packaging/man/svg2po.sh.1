@@ -1,0 +1,63 @@
+.TH SVG2PO.SH 1 "December 2026" "svg-translation-mill 2.0" "User Commands"
+.SH NAME
+svg2po.sh \- extract the texts of an SVG drawing to a gettext PO file
+.SH SYNOPSIS
+.B svg2po.sh
+.RB [ \-f " | " \-u ]
+.RB [ \-o
+.IR PO_FILE ]
+.I SVG_FILE
+.SH DESCRIPTION
+.B svg2po.sh
+writes the texts of every text box (\fB<text>\fR and flowed text) of
+.I SVG_FILE
+to a standard gettext PO file, one entry per text box.
+The id of the box is stored as \fBmsgctxt\fR, so every box is translated on its own,
+and the lines of a multiline box are joined with \fB\en\fR.
+.PP
+Translate the PO file with any text or PO editor and run
+.BR po2svg.sh (1)
+to write the translated drawing.
+.PP
+When run from a terminal it offers to open the PO file in your editor and, once every text
+is translated, to run
+.BR po2svg.sh .
+When run from a script it only extracts.
+.SH OPTIONS
+.TP
+.B \-f
+Overwrite
+.I PO_FILE
+if it already exists.
+.TP
+.B \-u
+Update an existing
+.IR PO_FILE :
+add the new texts and keep the translations (texts that changed are marked as fuzzy).
+Needs \fBmsgmerge\fR (package gettext).
+.TP
+.BI \-o " PO_FILE"
+Write to
+.I PO_FILE
+instead of
+.IR SVG_FILE .po
+(for example, \fB\-o drawing.es.po\fR).
+.TP
+.B \-h
+Show the help.
+.SH EXIT STATUS
+0 OK, 1 usage error, 2 not an SVG file, 3 no texts found,
+4 missing dependency or PO file already exists (use \fB\-f\fR or \fB\-u\fR).
+.SH EXAMPLE
+.nf
+svg2po.sh \-o drawing.es.po drawing.svg
+po2svg.sh drawing.svg drawing.es.po     # writes drawing.es.svg
+.fi
+.SH SEE ALSO
+.BR po2svg.sh (1),
+.BR msgmerge (1),
+.BR xsltproc (1)
+.PP
+https://github.com/toniserna/svg-translation-mill
+.SH AUTHOR
+Toni Serna. Licensed under the GNU GPL version 3 or later.

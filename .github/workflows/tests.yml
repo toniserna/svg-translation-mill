@@ -21,3 +21,28 @@ jobs:
         run: shellcheck svg2po.sh po2svg.sh svgtm-common.sh tests/run_tests.sh
       - name: Tests
         run: tests/run_tests.sh
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y xsltproc lintian shellcheck
+      - name: ShellCheck
+        run: shellcheck packaging/build-deb.sh
+      - name: Build the .deb package
+        run: echo "DEB=$(packaging/build-deb.sh dist)" >> "$GITHUB_ENV"
+      - name: Lintian
+        run: lintian --fail-on error,warning "$DEB"
+      - name: Install and run the package
+        run: |
+          sudo apt-get install -y "./$(realpath --relative-to=. "$DEB")"
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE/tests/fixtures/inkscape.svg" .
+          svg2po.sh inkscape.svg < /dev/null
+          po2svg.sh inkscape.svg < /dev/null
+          test -s inkscape.svg_translated.svg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-package
+          path: dist/*.deb

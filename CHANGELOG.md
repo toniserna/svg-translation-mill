@@ -31,3 +31,5 @@ Changelog
     - PO files made by version 1.x still work: their texts are found by their whole text
     - Invalid XML and XML files that are not SVG are rejected with a clear message
     - Shared code in svgtm-common.sh; tests extended to 100 checks, run on Linux and macOS
+    - Ubuntu/Debian package (.deb), attached to every GitHub release, and a Makefile (make install, make uninstall, make deb)
+    - Man pages for svg2po.sh and po2svg.sh
